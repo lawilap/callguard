@@ -1,0 +1,8 @@
+CallGuard
+Copyright 2026 lawilap
+
+This product includes software developed by lawilap
+(https://github.com/lawilap/callguard).
+
+Spam data is downloaded at run time from the FCC Consumer Complaints dataset
+(opendata.fcc.gov) and is not part of this product.
