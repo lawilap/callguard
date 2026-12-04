@@ -26,4 +26,15 @@ class EngineTest {
         assertFalse(decide("", false, null, c).block)
         assertTrue(decide("", false, null, c.copy(blockHidden = true)).block)
     }
+
+    @Test fun parsesFcc() {
+        assertEquals(
+            8007332767L to SpamInfo(43, "2026-01-21", "Live Voice"),
+            parseFccLine("\"800-733-2767\",\"43\",\"2026-01-21T00:00:00.000\",\"Live Voice\""),
+        )
+        assertNull(parseFccLine("\"caller_id_number\",\"n\",\"last\",\"kind\""))
+        assertNull(parseFccLine("\"555-555-5555\",\"37\",\"2026-11-04T00:00:00.000\",\"\""))
+        assertNull(parseFccLine("\"000-000-0000\",\"33\",\"2026-10-30T00:00:00.000\",\"\""))
+        assertNull(parseFccLine("\"\",\"174312\",\"9999-01-01T00:00:00.000\",\"\""))
+    }
 }

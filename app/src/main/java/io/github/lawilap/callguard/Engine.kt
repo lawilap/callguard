@@ -30,3 +30,16 @@ fun decide(num: String, stirFailed: Boolean, spam: SpamInfo?, c: Config): Verdic
     }
     return Verdict(false, "No complaints on file")
 }
+
+/**
+ * One row of the FCC aggregate CSV: "800-733-2767","43","2026-01-21T00:00:00.000","Live Voice".
+ * Returns null for the header and for junk (complainants type anything into that field).
+ */
+fun parseFccLine(line: String): Pair<Long, SpamInfo>? {
+    val f = line.trim().removeSurrounding("\"").split("\",\"")
+    if (f.size < 4) return null
+    val num = normalize(f[0])
+    if (num.length != 10 || num[0] < '2' || num.toSet().size < 3) return null
+    val n = f[1].toIntOrNull() ?: return null
+    return num.toLong() to SpamInfo(n, f[2].take(10), f[3])
+}
