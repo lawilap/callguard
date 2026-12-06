@@ -15,16 +15,20 @@ class EngineTest {
     }
 
     @Test fun decides() {
-        assertFalse(decide("4085551234", false, null, c).block)
-        assertTrue(decide("4085551234", false, spam, c).block)
+        assertFalse(decide("4085551234", false, null, emptyList(), c).block)
+        assertTrue(decide("4085551234", false, spam, emptyList(), c).block)
         // below threshold: rings, but the reason still carries the count
-        decide("4085551234", false, spam.copy(reports = 1), c).let {
+        decide("4085551234", false, spam.copy(reports = 1), emptyList(), c).let {
             assertFalse(it.block); assertEquals("1 FCC complaint", it.reason)
         }
-        assertFalse(decide("4085551234", false, spam, c.copy(blockSpam = false)).block)
-        assertTrue(decide("4085551234", true, null, c).block)
-        assertFalse(decide("", false, null, c).block)
-        assertTrue(decide("", false, null, c.copy(blockHidden = true)).block)
+        assertFalse(decide("4085551234", false, spam, emptyList(), c.copy(blockSpam = false)).block)
+        // user's lists beat the database, and allow beats block
+        assertFalse(decide("4085551234", true, spam, listOf(Rule("4085551234", true), Rule("408*", false)), c).block)
+        assertTrue(decide("4085559999", false, null, listOf(Rule("408555*", false)), c).block)
+        assertFalse(decide("4085559999", false, null, listOf(Rule("408556*", false)), c).block)
+        assertTrue(decide("4085551234", true, null, emptyList(), c).block)
+        assertFalse(decide("", false, null, emptyList(), c).block)
+        assertTrue(decide("", false, null, emptyList(), c.copy(blockHidden = true)).block)
     }
 
     @Test fun parsesFcc() {

@@ -11,6 +11,8 @@ data class Config(
     val blockHidden: Boolean = false,
 )
 
+data class Rule(val pattern: String, val allow: Boolean)
+
 data class Verdict(val block: Boolean, val reason: String)
 
 /** Digits only, US country code stripped: "+1 (408) 555-1234" -> "4085551234". */
@@ -19,8 +21,16 @@ fun normalize(raw: String?): String {
     return if (d.length == 11 && d[0] == '1') d.drop(1) else d
 }
 
-/** First match wins. */
-fun decide(num: String, stirFailed: Boolean, spam: SpamInfo?, c: Config): Verdict {
+/** A rule is an exact number, or a prefix ending in '*' ("408555*"). */
+fun Rule.matches(num: String) =
+    if (pattern.endsWith("*")) num.startsWith(pattern.dropLast(1)) else num == pattern
+
+/** First match wins. The user's own lists beat everything downloaded or guessed. */
+fun decide(num: String, stirFailed: Boolean, spam: SpamInfo?, rules: List<Rule>, c: Config): Verdict {
+    if (num.isNotEmpty()) {
+        if (rules.any { it.allow && it.matches(num) }) return Verdict(false, "On your allow list")
+        if (rules.any { !it.allow && it.matches(num) }) return Verdict(true, "On your block list")
+    }
     if (num.isEmpty()) return Verdict(c.blockHidden, "Hidden number")
     if (stirFailed && c.blockStirFailed) return Verdict(true, "Caller ID failed carrier verification (spoofed)")
     if (spam != null) {
