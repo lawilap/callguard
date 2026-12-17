@@ -9,6 +9,9 @@ data class Config(
     val threshold: Int = 2,
     val blockStirFailed: Boolean = true,
     val blockHidden: Boolean = false,
+    val blockNeighbor: Boolean = false,
+    val myNumber: String = "",
+    val silence: Boolean = false,
 )
 
 data class Rule(val pattern: String, val allow: Boolean)
@@ -38,6 +41,9 @@ fun decide(num: String, stirFailed: Boolean, spam: SpamInfo?, rules: List<Rule>,
         if (c.blockSpam && spam.reports >= c.threshold) return Verdict(true, what)
         return Verdict(false, what)
     }
+    val my = normalize(c.myNumber)
+    if (c.blockNeighbor && my.length == 10 && num.length == 10 && num != my && num.take(6) == my.take(6))
+        return Verdict(true, "Neighbor spoofing (same first 6 digits as yours)")
     return Verdict(false, "No complaints on file")
 }
 

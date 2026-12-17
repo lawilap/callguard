@@ -55,6 +55,8 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     implementation("androidx.work:work-runtime-ktx:2.10.0")
+    // Offline "San Jose, CA" for any number (pulls in libphonenumber).
+    implementation("com.googlecode.libphonenumber:geocoder:3.43")
 
     testImplementation("junit:junit:4.13.2")
 }

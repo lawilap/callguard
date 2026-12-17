@@ -29,6 +29,9 @@ class EngineTest {
         assertTrue(decide("4085551234", true, null, emptyList(), c).block)
         assertFalse(decide("", false, null, emptyList(), c).block)
         assertTrue(decide("", false, null, emptyList(), c.copy(blockHidden = true)).block)
+        val n = c.copy(blockNeighbor = true, myNumber = "(408) 555-0000")
+        assertTrue(decide("4085551234", false, null, emptyList(), n).block)
+        assertFalse(decide("4085561234", false, null, emptyList(), n).block)
     }
 
     @Test fun parsesFcc() {

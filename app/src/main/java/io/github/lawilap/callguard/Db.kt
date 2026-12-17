@@ -81,3 +81,16 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "callguard.db
 }
 
 fun prefs(ctx: Context) = ctx.getSharedPreferences("cfg", Context.MODE_PRIVATE)!!
+
+fun loadConfig(ctx: Context) = prefs(ctx).run {
+    Config(
+        getBoolean("blockSpam", true), getInt("threshold", 2), getBoolean("stir", true),
+        getBoolean("hidden", false), getBoolean("neighbor", false), getString("myNumber", "")!!,
+        getBoolean("silence", false),
+    )
+}
+
+fun saveConfig(ctx: Context, c: Config) = prefs(ctx).edit()
+    .putBoolean("blockSpam", c.blockSpam).putInt("threshold", c.threshold).putBoolean("stir", c.blockStirFailed)
+    .putBoolean("hidden", c.blockHidden).putBoolean("neighbor", c.blockNeighbor).putString("myNumber", c.myNumber)
+    .putBoolean("silence", c.silence).apply()

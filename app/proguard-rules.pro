@@ -1,1 +1,2 @@
-# Project-specific R8 rules go here.
+# libphonenumber/geocoder load their metadata as Java resources by package path.
+-keep class com.google.i18n.phonenumbers.** { *; }

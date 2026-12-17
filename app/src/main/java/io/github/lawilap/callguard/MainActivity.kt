@@ -9,6 +9,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -21,6 +22,7 @@ import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
@@ -61,7 +63,7 @@ fun App() {
         // Bumped whenever something outside Compose may have changed (resume, sync, list edits).
         var tick by remember { mutableIntStateOf(0) }
         LifecycleResumeEffect(Unit) { tick++; onPauseOrDispose { } }
-        val tabs = listOf("Protect" to Icons.Default.Shield, "Recents" to Icons.Default.History, "Lists" to Icons.Default.Block)
+        val tabs = listOf("Protect" to Icons.Default.Shield, "Recents" to Icons.Default.History, "Lists" to Icons.Default.Block, "Settings" to Icons.Default.Settings)
         Scaffold(
             topBar = { TopAppBar(title = { Text("CallGuard") }) },
             bottomBar = {
@@ -76,7 +78,8 @@ fun App() {
                 when (tab) {
                     0 -> Home(tick) { tick++ }
                     1 -> Recents(tick) { tick++ }
-                    else -> Lists(tick) { tick++ }
+                    2 -> Lists(tick) { tick++ }
+                    else -> SettingsTab()
                 }
             }
         }
@@ -175,7 +178,7 @@ private fun Recents(tick: Int, refresh: () -> Unit) {
                     )
                 },
                 headlineContent = { Text(pretty(r.num)) },
-                supportingContent = { Text(listOf(r.reason, stamp(r.ts)).filter { it.isNotBlank() }.joinToString(" · ")) },
+                supportingContent = { Text(listOf(location(r.num), r.reason, stamp(r.ts)).filter { it.isNotBlank() }.joinToString(" · ")) },
             )
             HorizontalDivider()
         }
@@ -214,5 +217,37 @@ private fun Lists(tick: Int, refresh: () -> Unit) {
             )
             HorizontalDivider()
         }
+    }
+}
+
+@Composable
+private fun SettingsTab() {
+    val ctx = LocalContext.current
+    var c by remember { mutableStateOf(loadConfig(ctx)) }
+    fun set(n: Config) { c = n; saveConfig(ctx, n) }
+
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Toggle("Block reported spam", "Numbers with enough FCC complaints.", c.blockSpam) { set(c.copy(blockSpam = it)) }
+        Text("Complaints needed to block: ${c.threshold}")
+        Slider(c.threshold.toFloat(), { set(c.copy(threshold = it.toInt())) }, valueRange = 1f..5f, steps = 3, enabled = c.blockSpam)
+        Toggle("Block spoofed caller ID", "Calls your carrier says failed STIR/SHAKEN verification.", c.blockStirFailed) { set(c.copy(blockStirFailed = it)) }
+        Toggle("Block hidden numbers", "Callers that withhold their number.", c.blockHidden) { set(c.copy(blockHidden = it)) }
+        Toggle("Block neighbor spoofing", "Unknown callers sharing your area code and next 3 digits. Needs your number below.", c.blockNeighbor) { set(c.copy(blockNeighbor = it)) }
+        OutlinedTextField(
+            c.myNumber, { set(c.copy(myNumber = it)) }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("Your number") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+        )
+        Toggle("Silence instead of reject", "Blocked calls ring silently and can leave voicemail, instead of being hung up on.", c.silence) { set(c.copy(silence = it)) }
+    }
+}
+
+@Composable
+private fun Toggle(title: String, sub: String, on: Boolean, set: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable { set(!on) }, verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(title)
+            Text(sub, style = MaterialTheme.typography.bodySmall)
+        }
+        Switch(on, set)
     }
 }

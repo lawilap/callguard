@@ -48,7 +48,7 @@ None of the open-source apps name unknown callers, for the reason above.
   for businesses and landlines and patchy for personal mobiles (often just "WIRELESS CALLER" or a city). Nothing
   legitimate matches Truecaller on personal mobile numbers.
 - **Spam lists lag.** Robocallers rotate numbers. A complaint list catches repeat offenders, not a number first
-  used this morning. The spoofed-caller-ID check covers part of that gap.
+  used this morning. The spoofed-caller-ID and neighbor-spoofing checks cover part of that gap.
 - FCC complaints are unverified, and legitimate callers get reported too (the Red Cross line has 43). Hence the
   threshold setting and the allow list.
 

@@ -21,7 +21,7 @@ class Screener : CallScreeningService() {
         }
         val app = applicationContext
         val db = Db.get(app)
-        val cfg = Config()
+        val cfg = loadConfig(app)
         val num = normalize(d.handle?.schemeSpecificPart)
         val spam = db.spam(num)
         val stirFailed = d.callerNumberVerificationStatus == Connection.VERIFICATION_STATUS_FAILED
@@ -29,14 +29,15 @@ class Screener : CallScreeningService() {
 
         respondToCall(d, CallResponse.Builder().apply {
             if (v.block) {
-                setDisallowCall(true).setRejectCall(true)
+                if (cfg.silence) setSilenceCall(true) else setDisallowCall(true).setRejectCall(true)
             }
         }.build())
         Log.i("CallGuard", "screened ${num.takeLast(4)} block=${v.block} (${v.reason})")
 
+        val detail = listOf(location(num), v.reason).filter { it.isNotBlank() }.joinToString(" · ")
         thread {
             db.addLog(num, v.block, v.reason)
-            if (v.block) notifyBlocked(app, "Blocked ${pretty(num)}", v.reason, num.hashCode())
+            if (v.block) notifyBlocked(app, "Blocked ${pretty(num)}", detail, num.hashCode())
         }
     }
 }
