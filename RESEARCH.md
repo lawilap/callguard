@@ -31,8 +31,8 @@ Part 1 can be rebuilt for free. Part 2 cannot be rebuilt at all; it can only be 
 | FTC daily CSV files (`ftc.gov`) | Every `www.ftc.gov` URL returned 404 to a non-browser client. A phone would hit the same wall. | No. |
 | CallShield database (GitHub, MIT) | 51k curated numbers, but the stable file is 51 MB of JSON and it is one hobbyist's hosting. | No. |
 | Android STIR/SHAKEN status (`Call.Details.getCallerNumberVerificationStatus`) | Built into Android 11+. The carrier tells the phone when caller ID failed verification. Free, live, no database. | **Yes.** |
-| libphonenumber offline geocoder | City/state (or country) for any number, offline. | **Yes**, for the caller's location. |
-| CNAM lookup (the carrier caller-name database) | The only legitimate source of names. Telnyx $0.003/lookup (business email required to sign up), SignalWire $0.008, Twilio $0.01 (personal sign-up, 100 free trial lookups). | Not for now: every lookup costs money. Revisit for names. |
+| libphonenumber offline geocoder | City/state (or country) for any number, offline. Verified in the release build. | **Yes.** |
+| CNAM lookup (the carrier caller-name database) | The only legitimate source of names. Telnyx $0.003/lookup (business email required to sign up), SignalWire $0.008, Twilio $0.01 (personal sign-up, 100 free trial lookups). | Prototyped, then dropped. See *Names* below. |
 
 ## Prior art
 
@@ -52,6 +52,13 @@ None of the open-source apps name unknown callers, for the reason above.
 - FCC complaints are unverified, and legitimate callers get reported too (the Red Cross line has 43). Hence the
   threshold setting and the allow list.
 
+## Verified
+
+- Unit tests (`EngineTest`): decision order, number normalising, FCC row parsing.
+- Emulator, release build: sync loaded 109,202 numbers; a call from a number with 42 complaints was rejected;
+  a clean number rang with the caller card, and the card closed when ringing stopped.
+- Not verified: behaviour on the real phone during a real call, the daily background sync firing.
+
 ## Sources
 
 - https://opendata.fcc.gov/Consumer/CGB-Consumer-Complaints-Data/3xyp-aqkj
@@ -61,3 +68,18 @@ None of the open-source apps name unknown callers, for the reason above.
 - https://github.com/sumithemmadi/truecallerpy , https://github.com/ritiek/trunofficial
 - https://github.com/SysAdminDoc/CallShield , https://f-droid.org/packages/spam.blocker ,
   https://f-droid.org/packages/com.cbouvat.android.saracroche/
+
+## Names
+
+- **CNAM** was prototyped against Twilio (Telnyx needs a business email; Twilio takes a personal one, with 100 free
+  trial lookups and $0.01 after) and removed before the first release. It costs money, the providers describe it as
+  patchy for personal mobiles, and the prototype was never run against a live account, so it was never shown to
+  beat the free people-search page below. No keys or paid services are left in the app.
+- **TruePeopleSearch**. In testing it named a known personal mobile number. Free people-search sites
+  hold far better data on personal mobiles than CNAM. But a plain request to any page on the site, including
+  the home page, gets HTTP 403 with a Cloudflare challenge and a CAPTCHA page. Fetching names in the background
+  would mean defeating that bot check on every call, so it is **not** done.
+  Instead: one tap opens the result page in the browser, from the ringing caller card ("Who is this? Look up
+  name") and from any number card in the app. Verified on the emulator: the tap closes the card and opens Chrome.
+- Other free sites (FastPeopleSearch, USPhoneBook, ThatsThem and similar) were not tested. No trustworthy
+  accuracy comparison was found; the rankings online are affiliate pages. Test with known numbers before swapping.

@@ -2,8 +2,11 @@ package io.github.lawilap.callguard
 
 import android.Manifest
 import android.app.role.RoleManager
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -92,11 +95,12 @@ private fun Home(tick: Int, refresh: () -> Unit) {
     val db = remember { Db.get(ctx) }
     val scope = rememberCoroutineScope()
     val roles = remember { ctx.getSystemService(RoleManager::class.java) }
-    val runtime = arrayOf(Manifest.permission.POST_NOTIFICATIONS)
+    val runtime = arrayOf(Manifest.permission.POST_NOTIFICATIONS, Manifest.permission.READ_PHONE_STATE)
     val activity = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { refresh() }
     val perms = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { refresh() }
 
     val roleOk = remember(tick) { roles.isRoleHeld(RoleManager.ROLE_CALL_SCREENING) }
+    val overlayOk = remember(tick) { Settings.canDrawOverlays(ctx) }
     val permsOk = remember(tick) { runtime.all { ctx.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED } }
     val count = remember(tick) { db.spamCount() }
     val lastSync = remember(tick) { prefs(ctx).getLong("lastSync", 0) }
@@ -119,7 +123,10 @@ private fun Home(tick: Int, refresh: () -> Unit) {
                 SetupRow("Screen incoming calls", "Required. Lets CallGuard see and block calls from non-contacts.", roleOk) {
                     activity.launch(roles.createRequestRoleIntent(RoleManager.ROLE_CALL_SCREENING))
                 }
-                SetupRow("Notifications", "Optional. A quiet notice when a call is blocked.", permsOk) {
+                SetupRow("Caller card over the ringing screen", "Optional. Without it you get a notification instead.", overlayOk) {
+                    activity.launch(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${ctx.packageName}")))
+                }
+                SetupRow("Notifications and call state", "Optional. Blocked-call notices, and closing the card when ringing stops.", permsOk) {
                     perms.launch(runtime)
                 }
             }
@@ -139,6 +146,14 @@ private fun Home(tick: Int, refresh: () -> Unit) {
                 }
             }
         }
+
+        var q by rememberSaveable { mutableStateOf("") }
+        OutlinedTextField(
+            q, { q = it }, Modifier.fillMaxWidth(), label = { Text("Look up a number") }, singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+        )
+        val num = normalize(q)
+        if (num.length >= 10) NumberCard(num, tick, refresh)
     }
 }
 
@@ -157,11 +172,44 @@ private fun SetupRow(title: String, why: String, ok: Boolean, fix: () -> Unit) {
     }
 }
 
+/** Everything known about one number, plus the actions on it. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun NumberCard(num: String, tick: Int, refresh: () -> Unit) {
+    val ctx = LocalContext.current
+    val db = remember { Db.get(ctx) }
+    val spam = remember(num, tick) { db.spam(num) }
+    val v = remember(num, tick) { decide(num, false, spam, db.rules(), loadConfig(ctx)) }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(pretty(num), style = MaterialTheme.typography.titleLarge)
+            location(num).takeIf { it.isNotBlank() }?.let { Text(it) }
+            Text(
+                spam?.let { "${it.reports} FCC complaint${if (it.reports == 1) "" else "s"}, latest ${it.last}" + if (it.kind.isBlank()) "" else " · ${it.kind}" }
+                    ?: "No FCC complaints on file",
+            )
+            Text(
+                if (v.block) "Would be blocked: ${v.reason}" else "Would ring: ${v.reason}",
+                color = if (v.block) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { db.setRule(num, false); refresh() }) { Text("Block") }
+                OutlinedButton(onClick = { db.setRule(num, true); refresh() }) { Text("Always allow") }
+                TextButton(onClick = {
+                    ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" + Uri.encode("\"${pretty(num)}\""))))
+                }) { Text("Search web") }
+                if (num.length == 10) TextButton(onClick = { openPeopleSearch(ctx, num) }) { Text("Look up name (free)") }
+            }
+        }
+    }
+}
+
 @Composable
 private fun Recents(tick: Int, refresh: () -> Unit) {
     val ctx = LocalContext.current
     val db = remember { Db.get(ctx) }
     val logs = remember(tick) { db.logs() }
+    var open by remember { mutableStateOf<String?>(null) }
     if (logs.isEmpty()) {
         Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
             Text("Calls from numbers outside your contacts will show up here, with what CallGuard knew and did.")
@@ -171,6 +219,7 @@ private fun Recents(tick: Int, refresh: () -> Unit) {
     LazyColumn {
         items(logs) { r ->
             ListItem(
+                modifier = Modifier.clickable(enabled = r.num.isNotEmpty()) { open = r.num },
                 leadingContent = {
                     Icon(
                         if (r.blocked) Icons.Default.Block else Icons.Default.CheckCircle, if (r.blocked) "Blocked" else "Rang",
@@ -183,6 +232,13 @@ private fun Recents(tick: Int, refresh: () -> Unit) {
             HorizontalDivider()
         }
         item { TextButton(onClick = { db.clearLog(); refresh() }, modifier = Modifier.padding(8.dp)) { Text("Clear history") } }
+    }
+    open?.let { num ->
+        AlertDialog(
+            onDismissRequest = { open = null },
+            confirmButton = { TextButton(onClick = { open = null }) { Text("Close") } },
+            text = { NumberCard(num, tick, refresh) },
+        )
     }
 }
 
