@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 300" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <style>
+    .bg { fill: #ffffff; } .ink { fill: #1f2328; } .sub { fill: #59636e; } .phone { fill: #f6f8fa; stroke: #d1d9e0; }
+    .chip { fill: #ddf4ff; } .chipt { fill: #0969da; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #0d1117; } .ink { fill: #f0f6fc; } .sub { fill: #9198a1; } .phone { fill: #151b23; stroke: #3d444d; }
+      .chip { fill: #121d2f; } .chipt { fill: #4493f8; }
+    }
+  </style>
+  <rect class="bg" width="1280" height="300"/>
+  <!-- a phone with two incoming calls: one rings, one is stopped -->
+  <g transform="translate(70,36)">
+    <rect class="phone" x="0" y="0" width="150" height="228" rx="22" stroke-width="3"/>
+    <rect x="14" y="40" width="122" height="62" rx="12" fill="#1b1f2a"/>
+    <circle cx="36" cy="71" r="11" fill="#3fb950"/>
+    <rect x="54" y="62" width="70" height="8" rx="4" fill="#e6edf3"/><rect x="54" y="76" width="46" height="6" rx="3" fill="#9198a1"/>
+    <rect x="14" y="116" width="122" height="62" rx="12" fill="#8c1d18"/>
+    <circle cx="36" cy="147" r="11" fill="none" stroke="#ffffff" stroke-width="3"/>
+    <line x1="28" y1="155" x2="44" y2="139" stroke="#ffffff" stroke-width="3"/>
+    <rect x="54" y="138" width="70" height="8" rx="4" fill="#ffd8d3"/><rect x="54" y="152" width="52" height="6" rx="3" fill="#ffb4ab"/>
+  </g>
+  <text class="ink" x="270" y="135" font-size="92" font-weight="700" letter-spacing="-2">CallGuard</text>
+  <text class="sub" x="274" y="185" font-size="30">Spam call blocker for Android. No account, no server, no contacts upload.</text>
+  <g font-size="21" font-weight="600">
+    <rect class="chip" x="274" y="212" width="250" height="38" rx="19"/><text class="chipt" x="399" y="238" text-anchor="middle">110k+ FCC-reported numbers</text>
+    <rect class="chip" x="536" y="212" width="200" height="38" rx="19"/><text class="chipt" x="636" y="238" text-anchor="middle">STIR/SHAKEN check</text>
+    <rect class="chip" x="748" y="212" width="150" height="38" rx="19"/><text class="chipt" x="823" y="238" text-anchor="middle">works offline</text>
+    <rect class="chip" x="910" y="212" width="110" height="38" rx="19"/><text class="chipt" x="965" y="238" text-anchor="middle">free</text>
+  </g>
+</svg>
